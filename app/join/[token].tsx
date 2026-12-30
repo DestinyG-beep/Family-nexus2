@@ -1,17 +1,19 @@
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import InfoButton from '../../src/components/InfoButton';
 import { useAuth } from '../../src/context/AuthContext';
 import { FamilyInvitationPreview, getFamilyInvitation, joinFamilyWithInvitation } from '../../src/lib/familyService';
+import { useAppTheme } from '../../src/theme/useAppTheme';
 
 export default function InvitationRoute() {
   const router = useRouter();
   const { token: routeToken } = useLocalSearchParams<{ token?: string }>();
   const token = Array.isArray(routeToken) ? routeToken[0] : routeToken;
   const { session } = useAuth();
+  const { colors, layout } = useAppTheme();
   const [preview, setPreview] = useState<FamilyInvitationPreview | null>(null);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
@@ -107,28 +109,29 @@ export default function InvitationRoute() {
   const alreadyMember = preview?.status === 'already_member';
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.inviteIcon}><Feather name="users" size={34} color="#176b63" /></View>
+    <KeyboardAvoidingView style={[styles.flex, { backgroundColor: colors.background }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingHorizontal: layout.gutter }]} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+      <View style={[styles.inviteIcon, { backgroundColor: `${colors.primary}18` }]}><Feather name="users" size={34} color={colors.primary} /></View>
       {loading ? (
-        <View style={styles.loading}><ActivityIndicator color="#176b63" /><Text style={styles.body}>Checking invitation...</Text></View>
+        <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={[styles.body, { color: colors.body }]}>Checking invitation...</Text></View>
       ) : preview?.family_name ? (
         <>
-          <Text style={styles.title}>{preview.family_name}</Text>
-          <Text style={styles.body}>You&apos;ve been invited to join this family on Family Nexus.</Text>
-          {alreadyMember ? <Text style={styles.note}>You already belong to this family.</Text> : null}
+          <Text style={[styles.title, { color: colors.heading }]}>{preview.family_name}</Text>
+          <Text style={[styles.body, { color: colors.body }]}>You&apos;ve been invited to join this family on Family Nexus.</Text>
+          {alreadyMember ? <Text style={[styles.note, { color: colors.secondary }]}>You already belong to this family.</Text> : null}
           {canJoin || alreadyMember ? (
             <>
               {session && canJoin ? (
                 <View style={styles.passwordSection}>
                   <View style={styles.passwordHeading}>
-                    <Text style={styles.passwordLabel}>Family password</Text>
+                    <Text style={[styles.passwordLabel, { color: colors.heading }]}>Family password</Text>
                     <InfoButton title="Invitation password" message="Anyone with this invitation link can request to join this family. The family password is still required to complete the request." />
                   </View>
                   <TextInput
-                    style={styles.passwordInput}
+                    style={[styles.passwordInput, { color: colors.heading, borderColor: colors.border, backgroundColor: colors.surface }]}
                     accessibilityLabel="Family password"
                     placeholder="Enter the family password"
-                    placeholderTextColor="#8a9691"
+                    placeholderTextColor={colors.muted}
                     value={password}
                     onChangeText={setPassword}
                     secureTextEntry
@@ -138,10 +141,10 @@ export default function InvitationRoute() {
                   />
                 </View>
               ) : null}
-              <Pressable accessibilityRole="button" onPress={() => void (alreadyMember ? router.replace('/(tabs)') : acceptInvitation())} disabled={joining} style={[styles.primaryButton, joining && styles.disabled]}>
-                <Text style={styles.primaryText}>
+              <Pressable accessibilityRole="button" onPress={() => void (alreadyMember ? router.replace('/(tabs)') : acceptInvitation())} disabled={joining} style={[styles.primaryButton, { backgroundColor: colors.primary }, joining && styles.disabled]}>
+                {joining ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.primaryText, { color: colors.onPrimary }]}>
                   {alreadyMember ? 'Go to Home' : joining ? 'Joining family...' : `Join ${preview.family_name}`}
-                </Text>
+                </Text>}
               </Pressable>
             </>
           ) : (
@@ -150,36 +153,38 @@ export default function InvitationRoute() {
         </>
       ) : (
         <>
-          <Text style={styles.title}>Family invitation</Text>
-          <Text accessibilityRole="alert" style={styles.error}>{error || (preview ? invitationMessage(preview.status) : 'This invitation could not be loaded.')}</Text>
-          <Pressable accessibilityRole="button" onPress={retryInvitation} style={styles.secondaryButton}>
-            <Text style={styles.secondaryText}>Try again</Text>
+            <Text style={[styles.title, { color: colors.heading }]}>Family invitation</Text>
+          <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error || (preview ? invitationMessage(preview.status) : 'This invitation could not be loaded.')}</Text>
+          <Pressable accessibilityRole="button" onPress={retryInvitation} style={[styles.secondaryButton, { borderColor: colors.border }]}>
+            <Text style={[styles.secondaryText, { color: colors.primary }]}>Try again</Text>
           </Pressable>
         </>
       )}
-      {error && preview?.family_name ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-      {!session && canJoin ? <Text style={styles.footnote}>You&apos;ll sign in or create an account before joining. This link does not reveal private family content.</Text> : null}
+      {error && preview?.family_name ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+      {!session && canJoin ? <Text style={[styles.footnote, { color: colors.muted }]}>You&apos;ll sign in or create an account before joining. This link does not reveal private family content.</Text> : null}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f7f3' },
-  content: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  inviteIcon: { width: 86, height: 86, borderRadius: 43, backgroundColor: '#e4f0e8', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
-  title: { color: '#102c2a', fontSize: 27, fontWeight: '700', textAlign: 'center', marginBottom: 10 },
-  body: { color: '#53645f', fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  flex: { flex: 1 },
+  scroll: { flex: 1 },
+  content: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', justifyContent: 'center', alignItems: 'center', paddingVertical: 24 },
+  inviteIcon: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  title: { fontSize: 26, fontWeight: '700', textAlign: 'center', marginBottom: 10 },
+  body: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
   loading: { minHeight: 100, justifyContent: 'center', alignItems: 'center', gap: 12 },
   note: { color: '#176b63', marginTop: 14, fontWeight: '600' },
-  primaryButton: { width: '100%', minHeight: 50, borderRadius: 7, backgroundColor: '#176b63', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, marginTop: 22 },
-  primaryText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
+  primaryButton: { width: '100%', minHeight: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, marginTop: 22 },
+  primaryText: { fontSize: 15, fontWeight: '700' },
   secondaryButton: { minHeight: 48, borderRadius: 7, borderWidth: 1, borderColor: '#a8bcb2', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, marginTop: 15 },
   secondaryText: { color: '#176b63', fontWeight: '700' },
   footnote: { color: '#74817c', fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 18 },
   passwordSection: { width: '100%', marginTop: 22 },
   passwordHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   passwordLabel: { color: '#203a36', fontWeight: '700', fontSize: 14 },
-  passwordInput: { width: '100%', minHeight: 48, borderWidth: 1, borderColor: '#cbd7cf', borderRadius: 6, paddingHorizontal: 13, color: '#18322f', backgroundColor: '#ffffff', fontSize: 15 },
+  passwordInput: { width: '100%', minHeight: 48, borderWidth: 1, borderRadius: 8, paddingHorizontal: 13, fontSize: 15 },
   error: { color: '#9b332b', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 16 },
   disabled: { opacity: 0.65 },
 });

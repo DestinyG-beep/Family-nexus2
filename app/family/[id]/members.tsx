@@ -16,7 +16,7 @@ import { useAppTheme } from '../../../src/theme/useAppTheme';
 export default function FamilyMembersScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
-  const { colors } = useAppTheme();
+  const { colors, layout } = useAppTheme();
   const [membership, setMembership] = useState<ActiveFamilyMembership | null>(null);
   const [members, setMembers] = useState<(FamilyAdminMember | FamilyMemberSummary)[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,7 +70,7 @@ export default function FamilyMembersScreen() {
   if (loading) return <View style={[styles.state, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /><Text style={[styles.muted, { color: colors.body }]}>Loading members...</Text></View>;
   if (error && !membership) return <View style={[styles.state, { backgroundColor: colors.background }]}><Text style={[styles.error, { color: colors.danger }]}>{error}</Text><BackButton label="Family workspace" fallback={`/family/${id}`} /></View>;
 
-  return <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+  return <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={[styles.content, { paddingHorizontal: layout.gutter, maxWidth: Math.min(layout.contentMaxWidth, 820) }]}>
     <BackButton label={familyName} fallback={`/family/${id}`} />
     <SectionHeader eyebrow="FAMILY DIRECTORY" title="Members" subtitle={`${familyName} · ${members.length} active member${members.length === 1 ? '' : 's'}`} />
     {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
@@ -92,7 +92,7 @@ export default function FamilyMembersScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 }, content: { width: '100%', maxWidth: 820, alignSelf: 'center', padding: 22, paddingBottom: 48, gap: 16 },
+  container: { flex: 1 }, content: { width: '100%', alignSelf: 'center', paddingTop: 20, paddingBottom: 48, gap: 16 },
   back: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start' }, backText: { fontSize: 14, fontWeight: '800' },
   list: { gap: 10 }, memberCard: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }, memberImage: { width: 44, height: 44, borderRadius: 22 }, memberCopy: { flex: 1, minWidth: 0, gap: 4 }, memberName: { fontSize: 15, fontWeight: '800' }, email: { fontSize: 12 }, badges: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 2 }, restricted: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 }, restrictedText: { fontSize: 11, fontWeight: '800' }, actions: { flexDirection: 'row', alignItems: 'center', gap: 4 }, iconButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }, state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 }, muted: { fontSize: 14 }, error: { fontSize: 14, lineHeight: 20, textAlign: 'center' }, secondaryButton: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 18, borderWidth: 1, borderRadius: 8 }, secondaryText: { fontWeight: '800' },
 });

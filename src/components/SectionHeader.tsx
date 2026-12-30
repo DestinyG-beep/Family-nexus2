@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '../theme/useAppTheme';
+import { typography } from '../theme/tokens';
 
 export default function SectionHeader({ eyebrow, title, subtitle }: { eyebrow?: string; title: string; subtitle?: string }) {
   const { colors } = useAppTheme();
@@ -11,4 +12,9 @@ export default function SectionHeader({ eyebrow, title, subtitle }: { eyebrow?: 
   </View>;
 }
 
-const styles = StyleSheet.create({ wrap: { gap: 4 }, eyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 1.3 }, title: { fontSize: 23, fontWeight: '800' }, subtitle: { fontSize: 14, lineHeight: 20 } });
+const styles = StyleSheet.create({
+  wrap: { gap: 3, flexShrink: 1 },
+  eyebrow: { fontSize: typography.size.caption, fontWeight: '700' },
+  title: { fontSize: typography.size.section, fontWeight: '700' },
+  subtitle: { fontSize: typography.size.small, lineHeight: typography.lineHeight.compact },
+});

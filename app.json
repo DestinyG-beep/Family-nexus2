@@ -17,7 +17,14 @@
           "microphonePermission": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-navigation-bar",
+        {
+          "hidden": false,
+          "enforceContrast": true
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": true
@@ -36,6 +43,14 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/favicon.png"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/f1034df5-8e45-4979-9ff0-660e1d050fcc",
+      "enabled": true,
+      "checkAutomatically": "NEVER"
     },
     "experiments": {
       "typedRoutes": true

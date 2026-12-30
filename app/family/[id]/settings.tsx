@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import Panel from '../../../src/components/Panel';
 import BackButton from '../../../src/components/BackButton';
@@ -14,7 +14,7 @@ import { useAppTheme } from '../../../src/theme/useAppTheme';
 export default function FamilySettingsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
-  const { colors } = useAppTheme();
+  const { colors, layout } = useAppTheme();
   const [membership, setMembership] = useState<ActiveFamilyMembership | null>(null);
   const [settings, setSettings] = useState<FamilySettings | null>(null);
   const [name, setName] = useState('');
@@ -95,7 +95,7 @@ export default function FamilySettingsScreen() {
   if (loading) return <View style={[styles.state, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /><Text style={[styles.body, { color: colors.body }]}>Loading family settings...</Text></View>;
   if (!membership || !settings) return <View style={[styles.state, { backgroundColor: colors.background }]}><Text style={[styles.error, { color: colors.danger }]}>{error || 'Family settings are unavailable.'}</Text><BackButton label="Family workspace" fallback={`/family/${id}`} /></View>;
 
-  return <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+  return <KeyboardAvoidingView style={[styles.container, { backgroundColor: colors.background }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}><ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={[styles.content, { paddingHorizontal: layout.gutter, maxWidth: Math.min(layout.contentMaxWidth, 720) }]} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
     <BackButton label={settings.name} fallback={`/family/${id}`} />
     <SectionHeader eyebrow="FAMILY WORKSPACE" title="Family settings" subtitle={isOwner ? 'Shape the shared space for everyone.' : 'View the settings for this family space.'} />
     <Panel style={styles.formCard}>
@@ -125,7 +125,7 @@ export default function FamilySettingsScreen() {
       </> : null}
     </Panel>
     {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}{message ? <Text style={[styles.success, { color: colors.success }]}>{message}</Text> : null}
-  </ScrollView>;
+  </ScrollView></KeyboardAvoidingView>;
 }
 
 function PasswordField({ label, value, onChangeText, colors }: { label: string; value: string; onChangeText: (value: string) => void; colors: ReturnType<typeof useAppTheme>['colors'] }) {
@@ -133,4 +133,4 @@ function PasswordField({ label, value, onChangeText, colors }: { label: string; 
   return <View style={styles.field}><Text style={[styles.label, { color: colors.heading }]}>{label}</Text><View style={[styles.passwordRow, { borderColor: colors.border, backgroundColor: colors.surfaceMuted }]}><TextInput value={value} onChangeText={onChangeText} secureTextEntry={!visible} autoCapitalize="none" autoCorrect={false} style={[styles.passwordInput, { color: colors.heading }]} /><Pressable accessibilityRole="button" accessibilityLabel={visible ? `Hide ${label}` : `Show ${label}`} onPress={() => setVisible((isVisible) => !isVisible)} style={styles.eyeButton}><Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={21} color={colors.muted} /></Pressable></View></View>;
 }
 
-const styles = StyleSheet.create({ container: { flex: 1 }, content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: 22, paddingBottom: 48, gap: 16 }, back: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start' }, backText: { fontSize: 14, fontWeight: '800' }, formCard: { gap: 8 }, sectionTitle: { fontSize: 20, fontWeight: '800', marginBottom: 4 }, label: { fontSize: 13, fontWeight: '800', marginTop: 6 }, input: { minHeight: 46, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12 }, passwordRow: { minHeight: 46, borderWidth: 1, borderRadius: 8, flexDirection: 'row', alignItems: 'center' }, passwordInput: { flex: 1, minHeight: 44, paddingHorizontal: 12 }, eyeButton: { minHeight: 44, minWidth: 46, alignItems: 'center', justifyContent: 'center' }, field: { gap: 2 }, help: { fontSize: 13, lineHeight: 19 }, notice: { padding: 12, borderRadius: 8, fontSize: 13, lineHeight: 19, marginTop: 8 }, forgot: { fontSize: 14, marginTop: 16 }, warning: { fontSize: 13, lineHeight: 20 }, resetPanel: { gap: 8, padding: 14, borderRadius: 8, marginTop: 4 }, confirmRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 }, confirmText: { flex: 1, fontSize: 13, lineHeight: 19 }, resetActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 4 }, primary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 8, marginTop: 12, paddingHorizontal: 18 }, primaryText: { color: '#ffffff', fontWeight: '800' }, secondary: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 18, borderWidth: 1, borderRadius: 8 }, secondaryText: { fontWeight: '800' }, dangerButton: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 8 }, state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 }, body: { fontSize: 14 }, error: { fontSize: 14, lineHeight: 20, textAlign: 'center' }, success: { fontSize: 14, lineHeight: 20 }, disabled: { opacity: 0.6 } });
+const styles = StyleSheet.create({ container: { flex: 1 }, content: { width: '100%', alignSelf: 'center', paddingTop: 20, paddingBottom: 48, gap: 16 }, back: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start' }, backText: { fontSize: 14, fontWeight: '800' }, formCard: { gap: 8 }, sectionTitle: { fontSize: 20, fontWeight: '800', marginBottom: 4 }, label: { fontSize: 13, fontWeight: '800', marginTop: 6 }, input: { minHeight: 46, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12 }, passwordRow: { minHeight: 46, borderWidth: 1, borderRadius: 8, flexDirection: 'row', alignItems: 'center' }, passwordInput: { flex: 1, minHeight: 44, paddingHorizontal: 12 }, eyeButton: { minHeight: 44, minWidth: 46, alignItems: 'center', justifyContent: 'center' }, field: { gap: 2 }, help: { fontSize: 13, lineHeight: 19 }, notice: { padding: 12, borderRadius: 8, fontSize: 13, lineHeight: 19, marginTop: 8 }, forgot: { fontSize: 14, marginTop: 16 }, warning: { fontSize: 13, lineHeight: 20 }, resetPanel: { gap: 8, padding: 14, borderRadius: 8, marginTop: 4 }, confirmRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 }, confirmText: { flex: 1, fontSize: 13, lineHeight: 19 }, resetActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 9, marginTop: 4 }, primary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 8, marginTop: 12, paddingHorizontal: 18 }, primaryText: { color: '#ffffff', fontWeight: '800' }, secondary: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 18, borderWidth: 1, borderRadius: 8 }, secondaryText: { fontWeight: '800' }, dangerButton: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 8 }, state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 }, body: { fontSize: 14 }, error: { fontSize: 14, lineHeight: 20, textAlign: 'center' }, success: { fontSize: 14, lineHeight: 20 }, disabled: { opacity: 0.6 } });

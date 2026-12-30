@@ -1,7 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FamilyMediaItem } from '../lib/mediaService';
+import { useAppTheme } from '../theme/useAppTheme';
 
 type Props = {
   item: FamilyMediaItem | null;
@@ -44,6 +46,8 @@ export default function MediaDetailModal({
   onConfirmDelete,
   onOpenVideo,
 }: Props) {
+  const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
   if (!item) return null;
 
   const isVideo = item.media_type === 'VIDEO';
@@ -51,14 +55,14 @@ export default function MediaDetailModal({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={() => !busy && onClose()}>
       <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={styles.heading}>
             <View style={styles.headingCopy}>
-              <Text style={styles.eyebrow}>{isVideo ? 'FAMILY VIDEO' : 'FAMILY PHOTO'}</Text>
-              <Text numberOfLines={1} style={styles.title}>{item.file_name || (isVideo ? 'Family video' : 'Family photo')}</Text>
+              <Text style={[styles.eyebrow, { color: colors.primary }]}>{isVideo ? 'FAMILY VIDEO' : 'FAMILY PHOTO'}</Text>
+              <Text numberOfLines={1} style={[styles.title, { color: colors.heading }]}>{item.file_name || (isVideo ? 'Family video' : 'Family photo')}</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close media details" disabled={busy} onPress={onClose} style={[styles.closeButton, busy && styles.disabled]}>
-              <Feather name="x" size={22} color="#27433e" />
+            <Pressable accessibilityRole="button" accessibilityLabel="Close media details" disabled={busy} onPress={onClose} style={[styles.closeButton, { backgroundColor: colors.surfaceMuted }, busy && styles.disabled]}>
+              <Feather name="x" size={22} color={colors.heading} />
             </Pressable>
           </View>
 
@@ -74,44 +78,44 @@ export default function MediaDetailModal({
           )}
 
           <View style={styles.metadata}>
-            <Text style={styles.uploader}>Shared by {item.uploader_name}</Text>
-            <Text style={styles.metaText}>{new Date(item.created_at).toLocaleString()}</Text>
-            <Text style={styles.metaText}>
+            <Text style={[styles.uploader, { color: colors.heading }]}>Shared by {item.uploader_name}</Text>
+            <Text style={[styles.metaText, { color: colors.body }]}>{new Date(item.created_at).toLocaleString()}</Text>
+            <Text style={[styles.metaText, { color: colors.body }]}>
               {formatFileSize(item.file_size)}{item.width && item.height ? ` · ${item.width} × ${item.height}` : ''}
             </Text>
-            {item.is_pinned ? <Text style={styles.highlight}>Family highlight</Text> : null}
+            {item.is_pinned ? <Text style={[styles.highlight, { color: colors.secondary }]}>Family highlight</Text> : null}
           </View>
 
           <View style={styles.actions}>
             <Pressable accessibilityRole="button" disabled={busy} onPress={onLike} style={[styles.actionButton, busy && styles.disabled]}>
-              <Feather name="heart" size={18} color={item.liked_by_me ? '#b34352' : '#176b63'} />
-              <Text style={styles.actionText}>{item.liked_by_me ? 'Liked' : 'Like'} · {item.like_count}</Text>
+              <Feather name="heart" size={18} color={item.liked_by_me ? colors.danger : colors.primary} />
+              <Text style={[styles.actionText, { color: colors.primary }]}>{item.liked_by_me ? 'Liked' : 'Like'} · {item.like_count}</Text>
             </Pressable>
             {canPin ? (
               <Pressable accessibilityRole="button" disabled={busy} onPress={onPin} style={[styles.actionButton, busy && styles.disabled]}>
-                <Feather name="bookmark" size={18} color={item.is_pinned ? '#176b63' : '#71817c'} />
-                <Text style={styles.actionText}>{item.is_pinned ? 'Unpin' : 'Pin'}</Text>
+                <Feather name="bookmark" size={18} color={item.is_pinned ? colors.primary : colors.muted} />
+                <Text style={[styles.actionText, { color: colors.primary }]}>{item.is_pinned ? 'Unpin' : 'Pin'}</Text>
               </Pressable>
             ) : null}
             <Pressable accessibilityRole="button" disabled={busy} onPress={onDownload} style={[styles.actionButton, busy && styles.disabled]}>
-              <Feather name="download" size={18} color="#176b63" />
-              <Text style={styles.actionText}>{busy ? 'Preparing…' : 'Download'}</Text>
+              <Feather name="download" size={18} color={colors.primary} />
+              <Text style={[styles.actionText, { color: colors.primary }]}>{busy ? 'Preparing…' : 'Download'}</Text>
             </Pressable>
             {canDelete ? (
               <Pressable accessibilityRole="button" disabled={busy} onPress={onRequestDelete} style={[styles.actionButton, styles.deleteAction, busy && styles.disabled]}>
-                <Feather name="trash-2" size={17} color="#a43d37" />
-                <Text style={styles.deleteText}>Delete</Text>
+                <Feather name="trash-2" size={17} color={colors.danger} />
+                <Text style={[styles.deleteText, { color: colors.danger }]}>Delete</Text>
               </Pressable>
             ) : null}
           </View>
 
           {confirmingDelete ? (
             <View style={styles.confirmPanel}>
-              <Text style={styles.confirmTitle}>Delete this media?</Text>
-              <Text style={styles.metaText}>It will be removed from the family gallery.</Text>
+              <Text style={[styles.confirmTitle, { color: colors.danger }]}>Delete this media?</Text>
+              <Text style={[styles.metaText, { color: colors.body }]}>It will be removed from the family gallery.</Text>
               <View style={styles.confirmActions}>
                 <Pressable accessibilityRole="button" disabled={busy} onPress={onCancelDelete} style={styles.cancelButton}>
-                  <Text style={styles.actionText}>Keep media</Text>
+                  <Text style={[styles.actionText, { color: colors.primary }]}>Keep media</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" disabled={busy} onPress={onConfirmDelete} style={[styles.confirmButton, busy && styles.disabled]}>
                   <Text style={styles.confirmText}>{busy ? 'Deleting…' : 'Delete media'}</Text>
@@ -120,7 +124,7 @@ export default function MediaDetailModal({
             </View>
           ) : null}
 
-          {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+          {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
         </View>
       </View>
     </Modal>

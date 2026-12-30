@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Appearance, Platform } from 'react-native';
 import * as Linking from 'expo-linking';
+import type { User } from '@supabase/supabase-js';
 
 import { hasSupabaseConfig, requireSupabase, supabase } from '../lib/supabase';
 
@@ -22,6 +23,7 @@ export type SessionUser = {
   id: string;
   email: string;
   name: string;
+  pendingEmail: string | null;
 };
 
 export type ThemePreference = 'SYSTEM' | 'LIGHT' | 'DARK';
@@ -30,6 +32,7 @@ type AuthContextValue = {
   session: SessionUser | null;
   profile: ProfileRecord | null;
   isLoading: boolean;
+  isPasswordRecovery: boolean;
   isProfileComplete: boolean;
   refreshProfile: () => Promise<ProfileRecord | null>;
   themePreference: ThemePreference;
@@ -37,6 +40,9 @@ type AuthContextValue = {
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: (nextPath?: string) => Promise<void>;
   signUp: (name: string, email: string, password: string, emailRedirectTo?: string) => Promise<'signed-in' | 'confirmation-required'>;
+  requestPasswordReset: (email: string, redirectTo: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
+  markPasswordRecovery: () => void;
   updateProfile: (input: {
     name?: string;
     email?: string | null;
@@ -89,11 +95,35 @@ async function ensureProfileRecord(userId: string, fallbackName?: string, email?
   return data as ProfileRecord;
 }
 
+async function getProfileForAuthUser(user: User) {
+  const existing = await ensureProfileRecord(user.id, user.user_metadata?.name, user.email ?? null);
+  if (existing.email === (user.email ?? null)) {
+    return existing;
+  }
+
+  const { data, error } = await requireSupabase()
+    .from('profiles')
+    .update({ email: user.email ?? null, updated_at: new Date().toISOString() })
+    .eq('id', user.id)
+    .select('*')
+    .single();
+
+  if (error || !data) {
+    console.warn('Confirmed account email could not be synchronized with the profile', {
+      code: error?.code,
+    });
+    return existing;
+  }
+
+  return data as ProfileRecord;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<SessionUser | null>(null);
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [isLoading, setIsLoading] = useState(() => !!supabase);
-  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('SYSTEM');
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('LIGHT');
 
   useEffect(() => {
     void AsyncStorage.getItem('family-nexus-theme').then((stored) => {
@@ -123,15 +153,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!active) {
       setSession(null);
       setProfile(null);
+      setIsPasswordRecovery(false);
       setIsLoading(false);
       return;
     }
 
-    const nextProfile = await ensureProfileRecord(active.id, active.user_metadata?.name, active.email ?? null).catch(() => fetchProfile(active.id));
+    const nextProfile = await getProfileForAuthUser(active);
     const nextSession: SessionUser = {
       id: active.id,
       email: active.email ?? '',
       name: nextProfile?.name ?? active.user_metadata?.name ?? 'Family member',
+      pendingEmail: active.new_email ?? null,
     };
 
     setSession(nextSession);
@@ -146,19 +178,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     void Promise.resolve().then(syncAuthState);
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
       if (!nextSession?.user) {
         setSession(null);
         setProfile(null);
+        setIsPasswordRecovery(false);
         setIsLoading(false);
         return;
       }
 
-      const nextProfile = await ensureProfileRecord(nextSession.user.id, nextSession.user.user_metadata?.name, nextSession.user.email ?? null).catch(() => fetchProfile(nextSession.user.id));
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      }
+
+      const nextProfile = await getProfileForAuthUser(nextSession.user);
       setSession({
         id: nextSession.user.id,
         email: nextSession.user.email ?? '',
         name: nextProfile?.name ?? nextSession.user.user_metadata?.name ?? 'Family member',
+        pendingEmail: nextSession.user.new_email ?? null,
       });
       setProfile(nextProfile);
       setIsLoading(false);
@@ -182,6 +220,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       id: data.user.id,
       email: data.user.email ?? email,
       name: nextProfile?.name ?? data.user.user_metadata?.name ?? 'Family member',
+      pendingEmail: data.user.new_email ?? null,
     });
     setProfile(nextProfile);
   };
@@ -205,6 +244,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const requestPasswordReset = async (email: string, redirectTo: string) => {
+    const { error } = await requireSupabase().auth.resetPasswordForEmail(email.trim(), { redirectTo });
+    if (error) throw error;
+  };
+
+  const updatePassword = async (password: string) => {
+    const { error } = await requireSupabase().auth.updateUser({ password });
+    if (error) throw error;
+    setIsPasswordRecovery(false);
+  };
+
+  const markPasswordRecovery = useCallback(() => setIsPasswordRecovery(true), []);
+
   const signUp = async (name: string, email: string, password: string, emailRedirectTo?: string) => {
     const client = requireSupabase();
     const { data, error } = await client.auth.signUp({
@@ -223,6 +275,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!data.session) {
       setSession(null);
       setProfile(null);
+      setIsPasswordRecovery(false);
       return 'confirmation-required';
     }
 
@@ -231,6 +284,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       id: data.user.id,
       email: data.user.email ?? email,
       name: nextProfile?.name ?? name,
+      pendingEmail: data.user.new_email ?? null,
     });
     setProfile(nextProfile);
     return 'signed-in';
@@ -244,16 +298,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     avatar_media_id?: string | null;
   }) => {
     const client = requireSupabase();
-    const currentUser = session ?? (await client.auth.getUser()).data.user;
+    const { data: authData, error: authError } = await client.auth.getUser();
+    const currentUser = authData.user;
 
-    if (!currentUser) {
+    if (authError || !currentUser) {
       throw new Error('Authentication required to update profile.');
+    }
+
+    const requestedEmail = input.email?.trim();
+    let pendingEmail = currentUser.new_email ?? null;
+    if (
+      requestedEmail &&
+      requestedEmail.toLowerCase() !== (currentUser.email ?? '').toLowerCase() &&
+      requestedEmail.toLowerCase() !== (currentUser.new_email ?? '').toLowerCase()
+    ) {
+      const emailRedirectTo = Platform.OS === 'web' && typeof window !== 'undefined'
+        ? window.location.origin
+        : Linking.createURL('');
+      const { data: updatedAuth, error: emailError } = await client.auth.updateUser(
+        { email: requestedEmail },
+        { emailRedirectTo }
+      );
+      if (emailError || !updatedAuth.user) {
+        throw new Error(emailError?.message ?? 'The account email could not be updated.');
+      }
+      pendingEmail = updatedAuth.user.new_email ?? requestedEmail;
     }
 
     const payload = {
       id: currentUser.id,
       name: input.name ?? profile?.name ?? '',
-      email: input.email ?? profile?.email ?? currentUser.email,
+      email: currentUser.email ?? null,
       phone_number: input.phone_number ?? profile?.phone_number ?? null,
       residence: input.residence ?? profile?.residence ?? null,
       avatar_media_id: input.avatar_media_id ?? profile?.avatar_media_id ?? null,
@@ -269,6 +344,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const nextProfile = data as ProfileRecord;
     setProfile(nextProfile);
+    setSession((current) => current ? { ...current, pendingEmail } : current);
     setSession((current) =>
       current
         ? {
@@ -280,7 +356,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
 
     return nextProfile;
-  }, [session, profile]);
+  }, [profile]);
 
   const refreshProfile = useCallback(async () => {
     const userId = session?.id ?? (await requireSupabase().auth.getUser()).data.user?.id;
@@ -303,6 +379,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     setSession(null);
     setProfile(null);
+    setIsPasswordRecovery(false);
   };
 
   const setThemePreference = async (preference: ThemePreference) => {
@@ -315,6 +392,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       session,
       profile,
       isLoading,
+      isPasswordRecovery,
       isProfileComplete: !!profile?.profile_completed && !!profile?.name && profile.name.trim().length > 0,
       refreshProfile,
       themePreference,
@@ -322,10 +400,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signIn,
       signInWithGoogle,
       signUp,
+      requestPasswordReset,
+      updatePassword,
+      markPasswordRecovery,
       updateProfile,
       signOut,
     }),
-    [session, profile, isLoading, themePreference, updateProfile, refreshProfile]
+    [session, profile, isLoading, isPasswordRecovery, themePreference, updateProfile, refreshProfile, markPasswordRecovery]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

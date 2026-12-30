@@ -25,7 +25,7 @@ export default function FamilyDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [sharing, setSharing] = useState(false);
   const [revoking, setRevoking] = useState(false);
-  const { colors } = useAppTheme();
+  const { colors, layout } = useAppTheme();
   const [inviteUrl, setInviteUrl] = useState('');
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState('');
@@ -126,15 +126,15 @@ export default function FamilyDetailScreen() {
   };
 
   if (loading) {
-    return <View style={styles.loading}><ActivityIndicator color="#176b63" /><Text style={styles.body}>Loading family...</Text></View>;
+    return <View style={[styles.loading, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /><Text style={[styles.body, { color: colors.body }]}>Loading family...</Text></View>;
   }
 
   if (!membership?.families) {
     return (
-      <View style={styles.loading}>
-        <Text accessibilityRole="alert" style={styles.error}>{error || 'This family space could not be found.'}</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.replace('/(tabs)')} style={styles.secondaryButton}>
-          <Text style={styles.secondaryText}>Return Home</Text>
+      <View style={[styles.loading, { backgroundColor: colors.background }]}>
+        <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error || 'This family space could not be found.'}</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.replace('/(tabs)')} style={[styles.secondaryButton, { borderColor: colors.border }]}>
+          <Text style={[styles.secondaryText, { color: colors.primary }]}>Return Home</Text>
         </Pressable>
       </View>
     );
@@ -144,13 +144,18 @@ export default function FamilyDetailScreen() {
   const isPrimaryAdmin = isPrimaryFamilyAdmin(membership.role);
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={[styles.content, { paddingHorizontal: layout.gutter, maxWidth: Math.min(layout.contentMaxWidth, 760) }]}>
       <BackButton label="Home" fallback="/(tabs)" />
 
-      <View style={[styles.hero, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}>
-        <View style={[styles.groupIcon, { backgroundColor: `${colors.primary}18` }]}><Feather name="users" size={34} color={colors.primary} /></View>
-        <Text style={[styles.title, { color: colors.heading }]}>{membership.families.name}</Text>
-        <View style={styles.heroMeta}><RoleBadge role={membership.role} /><Text style={[styles.role, { color: colors.body }]}>{membership.member_count} members · Active</Text></View>
+      <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={styles.heroIdentity}>
+          <View style={[styles.groupIcon, { backgroundColor: `${colors.secondary}18` }]}><Feather name="users" size={25} color={colors.secondary} /></View>
+          <View style={styles.heroCopy}>
+            <Text style={[styles.heroEyebrow, { color: colors.secondary }]}>FAMILY WORKSPACE</Text>
+            <Text style={[styles.title, { color: colors.heading }]}>{membership.families.name}</Text>
+            <View style={styles.heroMeta}><RoleBadge role={membership.role} /><Text style={[styles.role, { color: colors.body }]}>{membership.member_count} members</Text></View>
+          </View>
+        </View>
         <Text style={[styles.heroSubtitle, { color: colors.body }]}>A private space for the people who matter most.</Text>
       </View>
 
@@ -162,11 +167,11 @@ export default function FamilyDetailScreen() {
         <InfoButton title="Family members" message="Current members and maximum family size. Reaching the maximum prevents new people from joining, but never removes existing members." />
       </View>
 
-      <View style={styles.actions}>
-        <ActionCard icon="image" title="Media" description="Browse and share private photos and videos." onPress={() => router.push(`/family/${id}/media` as never)} />
-        <ActionCard icon="users" title="Members" description="See the people in this family space." accent="secondary" onPress={() => router.push(`/family/${id}/members` as never)} />
-        <ActionCard icon="calendar" title="Calendar" description="Keep up with shared family events." accent="secondary" onPress={() => router.push('/calendar' as never)} />
-        {isFamilyAdmin(membership.role) ? <ActionCard icon="settings" title="Family settings" description={isPrimaryAdmin ? 'Manage the shared name and member capacity.' : 'View the shared family settings.'} onPress={() => router.push(`/family/${id}/settings` as never)} /> : null}
+      <View style={[styles.actions, layout.isTablet && styles.actionsWide]}>
+        <ActionCard icon="image" title="Media" description="Browse and share private photos and videos." onPress={() => router.push(`/family/${id}/media` as never)} style={layout.isTablet ? styles.actionWide : undefined} />
+        <ActionCard icon="users" title="Members" description="See the people in this family space." accent="secondary" onPress={() => router.push(`/family/${id}/members` as never)} style={layout.isTablet ? styles.actionWide : undefined} />
+        <ActionCard icon="calendar" title="Calendar" description="Keep up with shared family events." accent="secondary" onPress={() => router.push('/calendar' as never)} style={layout.isTablet ? styles.actionWide : undefined} />
+        {isFamilyAdmin(membership.role) ? <ActionCard icon="settings" title="Family settings" description={isPrimaryAdmin ? 'Manage the shared name and member capacity.' : 'View the shared family settings.'} onPress={() => router.push(`/family/${id}/settings` as never)} style={layout.isTablet ? styles.actionWide : undefined} /> : null}
       </View>
 
       <View style={[styles.directoryPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -196,42 +201,47 @@ export default function FamilyDetailScreen() {
           </View>
           {inviteUrl ? (
             <>
-              <Text selectable accessibilityLabel="Invitation link" style={styles.inviteLink}>{inviteUrl}</Text>
-              <Pressable accessibilityRole="button" disabled={revoking} onPress={() => void copyInvitation()} style={styles.primaryButton}>
-                <Text style={styles.primaryText}>{copied ? 'Copied' : 'Copy invite link'}</Text>
+              <Text selectable accessibilityLabel="Invitation link" style={[styles.inviteLink, { color: colors.primary, backgroundColor: colors.surfaceMuted }]}>{inviteUrl}</Text>
+              <Pressable accessibilityRole="button" disabled={revoking} onPress={() => void copyInvitation()} style={[styles.primaryButton, { backgroundColor: colors.primary }]}>
+                <Text style={[styles.primaryText, { color: colors.onPrimary }]}>{copied ? 'Copied' : 'Copy invite link'}</Text>
               </Pressable>
               <View style={styles.inviteActions}>
-                <Pressable accessibilityRole="button" disabled={revoking} onPress={() => revokeInvitation(true)} style={styles.resetButton}><Feather name="refresh-cw" size={15} color="#a8503b" /><Text style={styles.resetText}>Reset link</Text></Pressable>
-                <Pressable accessibilityRole="button" disabled={revoking} onPress={() => revokeInvitation(false)} style={styles.revokeButton}><Feather name="x-circle" size={15} color="#a33e38" /><Text style={styles.revokeText}>Revoke</Text></Pressable>
+                <Pressable accessibilityRole="button" disabled={revoking} onPress={() => revokeInvitation(true)} style={styles.resetButton}><Feather name="refresh-cw" size={15} color={colors.secondary} /><Text style={[styles.resetText, { color: colors.secondary }]}>Reset link</Text></Pressable>
+                <Pressable accessibilityRole="button" disabled={revoking} onPress={() => revokeInvitation(false)} style={styles.revokeButton}><Feather name="x-circle" size={15} color={colors.danger} /><Text style={[styles.revokeText, { color: colors.danger }]}>Revoke</Text></Pressable>
               </View>
             </>
           ) : (
-            <Pressable accessibilityRole="button" onPress={() => void makeInvitation()} disabled={sharing} style={[styles.primaryButton, sharing && styles.disabled]}>
-              <Text style={styles.primaryText}>{sharing ? 'Creating invite...' : 'Create invite link'}</Text>
+            <Pressable accessibilityRole="button" onPress={() => void makeInvitation()} disabled={sharing} style={[styles.primaryButton, { backgroundColor: colors.primary }, sharing && styles.disabled]}>
+              {sharing ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.primaryText, { color: colors.onPrimary }]}>Create invite link</Text>}
             </Pressable>
           )}
         </View>
       ) : null}
 
-      {message ? <Text style={styles.success}>{message}</Text> : null}
-      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+      {message ? <Text style={[styles.success, { color: colors.success }]}>{message}</Text> : null}
+      {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f4f7f3' },
-  content: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: 22, paddingBottom: 48, gap: 16 },
+  content: { width: '100%', alignSelf: 'center', paddingTop: 20, paddingBottom: 48, gap: 16 },
   backButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   backText: { color: '#176b63', fontSize: 15, fontWeight: '700' },
-  hero: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 18, borderWidth: 1, borderRadius: 22 },
-  groupIcon: { width: 82, height: 82, borderRadius: 41, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e4f0e8', marginBottom: 18 },
-  title: { color: '#102c2a', fontSize: 28, fontWeight: '700', textAlign: 'center' },
-  heroMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 9 },
-  role: { color: '#64746f', fontSize: 14, marginTop: 7 },
-  heroSubtitle: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 10 },
+  hero: { padding: 18, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, gap: 12 },
+  heroIdentity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  heroCopy: { flex: 1, minWidth: 0, gap: 3 },
+  heroEyebrow: { fontSize: 11, fontWeight: '700' },
+  groupIcon: { width: 52, height: 52, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  title: { color: '#102c2a', fontSize: 24, fontWeight: '700' },
+  heroMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3 },
+  role: { color: '#64746f', fontSize: 13 },
+  heroSubtitle: { fontSize: 14, lineHeight: 20 },
   memberPanel: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 17, borderRadius: 8, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#dce5dd' },
-  actions: { gap: 10 },
+  actions: { gap: 9 },
+  actionsWide: { flexDirection: 'row', flexWrap: 'wrap' },
+  actionWide: { width: '48%', flexGrow: 1 },
   directoryPanel: { padding: 17, borderRadius: 8, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#dce5dd', gap: 10 },
   directoryTitle: { color: '#102c2a', fontSize: 17, fontWeight: '700', marginBottom: 2 },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 46, borderTopWidth: 1, borderTopColor: '#e7ede8', paddingTop: 9 },

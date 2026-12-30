@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useAppTheme } from '../theme/useAppTheme';
+
 type InfoButtonProps = {
   title: string;
   message: string;
 };
 
 export default function InfoButton({ title, message }: InfoButtonProps) {
+  const { colors } = useAppTheme();
   const [visible, setVisible] = useState(false);
 
   return (
@@ -19,7 +22,7 @@ export default function InfoButton({ title, message }: InfoButtonProps) {
         style={styles.trigger}
         hitSlop={8}
       >
-        <Feather name="info" size={17} color="#176b63" />
+        <Feather name="info" size={17} color={colors.primary} />
       </Pressable>
       <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
         <View style={styles.backdrop}>
@@ -29,11 +32,11 @@ export default function InfoButton({ title, message }: InfoButtonProps) {
             onPress={() => setVisible(false)}
             style={StyleSheet.absoluteFill}
           />
-          <View style={styles.dialog}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.message}>{message}</Text>
+          <View style={[styles.dialog, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.title, { color: colors.heading }]}>{title}</Text>
+            <Text style={[styles.message, { color: colors.body }]}>{message}</Text>
             <Pressable accessibilityRole="button" onPress={() => setVisible(false)} style={styles.closeButton}>
-              <Text style={styles.closeText}>Got it</Text>
+              <Text style={[styles.closeText, { color: colors.primary }]}>Got it</Text>
             </Pressable>
           </View>
         </View>
@@ -44,8 +47,8 @@ export default function InfoButton({ title, message }: InfoButtonProps) {
 
 const styles = StyleSheet.create({
   trigger: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -61,16 +64,13 @@ const styles = StyleSheet.create({
     maxWidth: 360,
     padding: 22,
     borderRadius: 8,
-    backgroundColor: '#ffffff',
   },
   title: {
-    color: '#102c2a',
     fontSize: 18,
     fontWeight: '700',
     marginBottom: 8,
   },
   message: {
-    color: '#526260',
     fontSize: 15,
     lineHeight: 22,
   },
@@ -82,7 +82,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   closeText: {
-    color: '#176b63',
     fontWeight: '700',
   },
 });
